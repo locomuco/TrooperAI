@@ -140,7 +140,8 @@ Trooper/
 ├── voices/               # Piper voice models
 ├── vosk-model/           # Vosk STT models
 ├── .trooper_config.json  # JSON config file
-├── requirements.txt      # Dependencies file
+├── pyproject.toml        # Project metadata and dependencies (uv)
+├── uv.lock               # Pinned dependency lockfile (uv)
 ├── client.log            # Log output for client debug
 ```
 
@@ -148,32 +149,34 @@ Trooper/
 
 #### Python Dependencies
 
-Install all required Python packages via:
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management.
+
+Install `uv` if you don't already have it:
 
 ```
-pip install -r requirements.txt
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-**`requirements.txt`**
+Install all dependencies and create a virtual environment:
 
 ```
-aiofiles==23.2.1
-aiohttp==3.9.3
-asyncio
-numpy==1.26.4
-pyaudio==0.2.13
-python-dotenv==1.0.1
-soxr==0.3.7
-soundfile==0.12.1
-websockets==12.0
-vosk==0.3.45
-gpiozero==2.0
-lgpio==0.0.4
-opencv-python==4.9.0.80
-mediapipe==0.10.9
+uv sync
 ```
 
-> `pyaudio` may require `portaudio19-dev` to build correctly on some systems.
+Run scripts through `uv` so they automatically use the managed environment:
+
+```
+uv run python server.py
+uv run python main.py
+uv run python client.py
+```
+
+Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`.
+
+> `pyaudio` requires `portaudio19-dev` to be installed via apt before running `uv sync`:
+> ```
+> sudo apt install -y portaudio19-dev
+> ```
 
 #### System Dependencies
 
@@ -418,14 +421,14 @@ To test the system, start the `server.py` and `main.py`. If you don't wont the b
 
 ```
 # Start the server
-cd Trooper && python3 server.py
+cd Trooper && uv run python server.py
 
 # Start the main, which controls the initial and closing greetings, 
 # the arcade button, and launches the client
-cd Trooper && python3 main.py
+cd Trooper && uv run python main.py
 
 # Start the client directly
-cd Trooper && python3 client.py
+cd Trooper && uv run python client.py
 ```
 
 #### Automatic Operation
@@ -440,7 +443,7 @@ Description=Trooper Voice Server (LLM + TTS)
 After=network.target sound.target
 
 [Service]
-ExecStart=/usr/bin/python3 /home/mjw/Trooper/server.py
+ExecStart=/home/mjw/.local/bin/uv run python /home/mjw/Trooper/server.py
 WorkingDirectory=/home/mjw/Trooper
 Restart=always
 User=mjw
@@ -457,7 +460,7 @@ Description=Trooper Main Controller (LED + Session Launcher)
 After=trooper-server.service
 
 [Service]
-ExecStart=/usr/bin/python3 /home/mjw/Trooper/main.py
+ExecStart=/home/mjw/.local/bin/uv run python /home/mjw/Trooper/main.py
 WorkingDirectory=/home/mjw/Trooper
 Restart=always
 User=mjw
